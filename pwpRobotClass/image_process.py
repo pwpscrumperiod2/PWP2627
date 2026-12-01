@@ -32,9 +32,6 @@ def process_image(inputImage):
     # Loads an image for display purposes
     colorImage = inputImage #A NUMPY ARRAY
 
-    if time.time() % 2 < 0.05:
-        cv.imwrite(f"output{round(time.time(), 4)}.jpg", colorImage)
-
     #this image gets operated on
     #convert colorimage to grayscale
     image = cv.cvtColor(colorImage, cv.COLOR_BGR2GRAY)

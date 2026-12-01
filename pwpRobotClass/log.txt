@@ -50,3 +50,8 @@
 [1796135678612] daniel logged in.
 [1796135680.515405] daniel clicked the stop button.
 [1796135681341] daniel logged in.
+[1796136031363] null logged in.
+[1796136045.746312]  clicked the down button.
+[1796136046601] null logged in.
+[1796136052.82891]  clicked the stop button.
+[1796136053686] null logged in.
