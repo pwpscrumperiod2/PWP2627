@@ -8,3 +8,45 @@
 [1795375988505] daniel logged in.
 [1795483813634] daniel logged in.
 [1795486318890] daniel logged in.
+[1796134762301] daniel logged in.
+[1796134932.361871] daniel clicked the up button.
+[1796134933583] daniel logged in.
+[1796134934.509887] daniel clicked the stop button.
+[1796134935643] daniel logged in.
+[1796135037853] daniel logged in.
+[1796135058788] daniel logged in.
+[1796135129567] daniel logged in.
+[1796135139683] daniel logged in.
+[1796135156010] daniel logged in.
+[1796135172.94015] daniel clicked the down button.
+[1796135173824] daniel logged in.
+[1796135175.1638389] daniel clicked the stop button.
+[1796135176249] daniel logged in.
+[1796135181162] daniel logged in.
+[1796135185.4107609] daniel clicked the right button.
+[1796135186252] daniel logged in.
+[1796135195.810009] daniel clicked the stop button.
+[1796135196738] daniel logged in.
+[1796135219067] daniel logged in.
+[1796135278412] daniel logged in.
+[1796135286.4082172] daniel clicked the down button.
+[1796135287492] daniel logged in.
+[1796135288.373457] daniel clicked the stop button.
+[1796135289353] daniel logged in.
+[1796135298.439759] daniel clicked the down button.
+[1796135299603] daniel logged in.
+[1796135300.521632] daniel clicked the stop button.
+[1796135301388] daniel logged in.
+[1796135353.619701] daniel clicked the down button.
+[1796135354452] daniel logged in.
+[1796135355.637886] daniel clicked the stop button.
+[1796135356625] daniel logged in.
+[1796135389789] daniel logged in.
+[1796135405487] daniel logged in.
+[1796135414451] daniel logged in.
+[1796135639697] daniel logged in.
+[1796135670355] daniel logged in.
+[1796135677.579218] daniel clicked the up button.
+[1796135678612] daniel logged in.
+[1796135680.515405] daniel clicked the stop button.
+[1796135681341] daniel logged in.

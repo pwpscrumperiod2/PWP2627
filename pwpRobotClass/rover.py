@@ -107,7 +107,7 @@ def setup_routes(app):
     def left():
         ctime = time.time()
         username = request.form.get("username")
-        writeToLog("[" + ctime + "] " + username + " clicked the left button.")
+        writeToLog("[" + str(ctime) + "] " + username + " clicked the left button.")
 
         try:
             #Sends a JSON message to Raspi to Left
