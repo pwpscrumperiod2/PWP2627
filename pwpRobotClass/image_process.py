@@ -34,7 +34,7 @@ lanes of the corridor in front of the robot.
 
 # --- tape mask ---
 BLACKHAT_SIZE = 31       # darkness cue: kernel must be wider than the tape
-MIN_TAPE_CONTRAST = 25   # darkness cue: minimum darkness vs. surroundings
+MIN_TAPE_CONTRAST = 1   # darkness cue: minimum darkness vs. surroundings
 BORDER_MARGIN = 2        # darkness cue: ignore the image sides (edge artifacts)
 ROI_TOP = 0.25           # ignore everything above this fraction of the image
 THICK_TOP = 3            # dark lines thinner than this (px) are grout, at the top

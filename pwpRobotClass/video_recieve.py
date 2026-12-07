@@ -18,7 +18,7 @@ import cv2
 # web application library
 from flask import Response, abort
 #import the processing function
-import image_process
+import image_processv6 as image_process
 
 # imports the private settings
 import config
