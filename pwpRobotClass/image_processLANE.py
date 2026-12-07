@@ -3,28 +3,31 @@ import cv2 as cv
 import numpy as np
 
 """
-Tape lane detection: finds all tape lines, and the midline between the two
-lanes of the corridor in front of the robot.
+Lane-only version: finds the two tape lanes the robot is between and the
+midline between them (straight corridors and curves). Other tape (lines
+running across the path, the arms of junctions, other corridors) is not
+drawn, and there are no junction branches.
 
 1. TAPE MASK: pixels darker than the floor around them, or much more colorful
    than the floor (any color). Thin dark lines are removed: the grout between
    floor tiles is much thinner than the tape. The required thickness grows
    toward the bottom of the image, where everything looks bigger. Small
    leftover pieces (dirt, bits of grout) are removed too.
-2. TAPE LINES (green): straight line segments along the tape edges (Hough).
-3. LANES: rows are scanned from the bottom up. In each row the tape nearest to
-   the current center on the left and on the right are the inner edges of the
-   left and right lane. Only long pieces of tape can be a lane, and once a
-   lane is found only tape close to where it was heading is accepted. The scan
-   stops where tape crosses the path.
-4. MIDLINE (red): in the rows where both lanes are seen, halfway between
+2. LANES (green): rows are scanned from the bottom up. In each row the tape
+   nearest to the current center on the left and on the right are the inner
+   edges of the left and right lane. Only long pieces of tape can be a lane,
+   and once a lane is found only tape close to where it was heading is
+   accepted. The scan stops where tape crosses the path. Both edges of the
+   two lanes' tape are drawn, only where the lanes were found (tape running
+   off a lane, e.g. at a corner, is cut at the lane's own tape width).
+3. MIDLINE (red): in the rows where both lanes are seen, halfway between
    them in each row. This stays right in perspective (the far part of the
    corridor looks narrower); a lane that is not seen near the robot is
-   continued straight down. Beyond those rows (turns, corridors running
+   continued straight down. Beyond those rows (curves, corridors running
    sideways in the image): every point equally far from the left lane's tape
-   and from the right lane's tape. If that is not possible, the midline is
-   halfway between curves fitted to the two lanes, and if only one lane is
-   visible, the corridor width from the last frames is used.
+   and from the right lane's tape, one piece only. If that is not possible,
+   the midline is halfway between curves fitted to the two lanes, and if only
+   one lane is visible, the corridor width from the last frames is used.
 """
 
 # ------------------------- Tunable parameters -------------------------
@@ -61,6 +64,8 @@ MIN_PIECE_SHARE = 0.3    # midline pieces smaller than this share of the longest
 OPPOSITE_ANGLE = 45      # directions to the nearest left and right tape differ at least this much
 EDGE_MARGIN = 0.05       # a lane this close (x width) to the image side leaves the image
 MIDLINE_WIDTH = 3        # drawn thickness (px)
+LANE_WIDTH = 2           # drawn thickness of the lane edges (px)
+TAPE_WIDTH_SLACK = 1.3   # a lane's tape is at most this times its usual width (more: other tape runs off it)
 MAX_SLOPE = 2.0          # (fitted midline) extend a lane only if |dx/dy| < this
 WIDTH_MEMORY = 10        # (one lane visible) frames the corridor width is remembered
 
@@ -142,15 +147,6 @@ def _tape_pieces(colorImage):
 def tape_mask(colorImage):
     """Mask (0/255) of tape pixels."""
     return _tape_pieces(colorImage)[0]
-
-
-def tape_lines(mask):
-    """All straight tape line segments, Nx4 (x1, y1, x2, y2)."""
-    scale = mask.shape[0] / 480.0
-    edges = cv.Canny(mask, 50, 150)
-    lines = cv.HoughLinesP(edges, 1, np.pi / 180, threshold=25,
-                           minLineLength=25 * scale, maxLineGap=20 * scale)
-    return np.zeros((0, 4), np.int32) if lines is None else lines.reshape(-1, 4)
 
 
 # ------------------------- Lanes -------------------------
@@ -237,6 +233,34 @@ def _lane_points(labels, stats):
         if est[0] is not None and est[1] is not None and est[0] < est[1]:
             cx = (est[0] + est[1]) / 2.0
     return tuple(p if len(p) >= MIN_LANE_POINTS else [] for p in points)
+
+
+def lane_edges(lane, mask, k):
+    """Inner and outer edge of a lane's tape (k: 0 left, 1 right lane), each
+    Nx2 (x, y) bottom to top, where the lane was found."""
+    w = mask.shape[1]
+    ys = np.array([y for y, x in lane])
+    inner = np.array([x for y, x in lane])
+    width = np.empty(len(lane), np.float64)
+    for i, (y, x) in enumerate(lane):
+        floor = np.flatnonzero(mask[y, :x] == 0) if k == 0 else np.flatnonzero(mask[y, x:] == 0)
+        if k == 0:
+            width[i] = x - (floor[-1] + 1 if len(floor) else 0)
+        else:
+            width[i] = (floor[0] - 1 if len(floor) else w - 1 - x)
+    # the tape's usual width at each row (it grows toward the robot: perspective),
+    # a robust straight-line fit; much wider is other tape running off the lane
+    i, j = np.triu_indices(len(ys), 1)
+    a = float(np.median((width[j] - width[i]) / (ys[j] - ys[i])))
+    b = float(np.median(width - a * ys))
+    width = np.minimum(width, TAPE_WIDTH_SLACK * np.maximum(a * ys + b, 1.0) + 2.0)
+    outer = inner - width if k == 0 else inner + width
+    edges = []
+    for x in (inner, outer):
+        p = np.pad(x.astype(np.float64), 2, mode="edge")  # median of 5: smooth the ragged tape edge
+        x = np.median(np.stack([p[i:i + len(x)] for i in range(5)]), axis=0)
+        edges.append(np.stack([x, ys], axis=1).round().astype(np.int32))
+    return edges
 
 
 # ------------------------- Midline -------------------------
@@ -442,10 +466,12 @@ def _row_midline(points, h):
     xs = np.median(np.stack([p[i:i + len(xs)] for i in range(5)]), axis=0)
     return np.stack([xs, ys], axis=1)
 
-def _midline(mask, labels, stats):
+
+def _midline(mask, labels, stats, points=None):
     h, w = labels.shape
     _state["age"] += 1
-    points = _lane_points(labels, stats)
+    if points is None:
+        points = _lane_points(labels, stats)
     center = _fitted_midline(points, h, w)  # also remembers the corridor width
     thick = max(1, int(round(MIDLINE_WIDTH * h / 480.0)))
     if points[0] and points[1]:
@@ -467,6 +493,8 @@ def _midline(mask, labels, stats):
                 part = parts[ys, xs]
                 # pieces that go on from its end (and are more than a sliver)
                 near = np.intersect1d(part[d <= 0.15 * w], part[d >= 0.1 * w])
+                if len(near) > 1:  # one way on only (no junction branches): the biggest
+                    near = near[[np.argmax(np.bincount(part, minlength=count)[near])]]
                 keep = np.zeros(count, bool)
                 keep[near] = True
                 out[keep[parts]] = 255
@@ -498,11 +526,14 @@ def find_midline(mask):
 def process_image(inputImage):
     colorImage = inputImage
     mask, labels, stats = _tape_pieces(colorImage)
+    points = _lane_points(labels, stats)  # the two lanes the robot is between
 
-    for x1, y1, x2, y2 in tape_lines(mask):
-        cv.line(colorImage, (int(x1), int(y1)), (int(x2), int(y2)), LANE_COLOR, 2, cv.LINE_AA)
+    thick = max(1, int(round(LANE_WIDTH * colorImage.shape[0] / 480.0)))
+    for k, lane in enumerate(points):
+        if lane:
+            cv.polylines(colorImage, lane_edges(lane, mask, k), False, LANE_COLOR, thick, cv.LINE_AA)
 
-    center = _midline(mask, labels, stats)
+    center = _midline(mask, labels, stats, points)
     if center is not None:
         colorImage[np.nonzero(center)] = CENTER_COLOR
     return colorImage
