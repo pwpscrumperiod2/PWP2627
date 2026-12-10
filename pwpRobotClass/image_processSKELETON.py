@@ -1,5 +1,7 @@
 import cv2 as cv
+import sys
 import numpy as np
+import automate
 
 """
 Tape lane detection: finds all tape lines, and the midline between the two
@@ -641,5 +643,7 @@ def process_image(inputImage):
 
     center = _midline(mask, labels, stats)
     if center is not None:
+        automate.previous_frames.append(np.nonzero(center))
+        print(len(automate.previous_frames))
         colorImage[np.nonzero(center)] = CENTER_COLOR
     return colorImage
