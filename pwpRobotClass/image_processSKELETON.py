@@ -37,10 +37,7 @@ USE_SATURATION = True    # also count colorful pixels (any color) as tape
 SAT_MIN = 70             # colorful: saturation at least this...
 SAT_ABOVE_FLOOR = 45     # ...and at least this much above the floor's (median)
 VAL_MIN = 45
-BLACKHAT_SIZE = 31       # darkness cue: kernel must be wider than the tape
-MIN_TAPE_CONTRAST = 25   # darkness cue: minimum darkness vs. surroundings
-BORDER_MARGIN = 24       # darkness cue: ignore the image sides (vignetting)
-ROI_TOP = 0.2           # ignore everything above this fraction of the image
+ROI_TOP = 0.01           # ignore everything above this fraction of the image
 THICK_TOP = 3            # dark lines thinner than this (px) are grout, at the top
 THICK_BOTTOM = 9         # ... and at the bottom of the image
 THICK_BANDS = 4          # number of row bands for the thickness filter
@@ -94,43 +91,11 @@ def _odd(x):
 
 # ------------------------- Tape -------------------------
 
-def _drop_thin(mask, scale):
-    """Remove dark lines thinner than the tape (grout). The kernel is wider
-    than tall because tape crossing the view looks thinner (perspective)."""
-    h = mask.shape[0]
-    out = np.zeros_like(mask)
-    bounds = np.linspace(int(h * THICK_FROM), h, THICK_BANDS + 1).astype(int)
-    bands = [(bounds[i], bounds[i + 1], THICK_TOP + (THICK_BOTTOM - THICK_TOP) * (i + 0.5) / THICK_BANDS)
-             for i in range(THICK_BANDS)]
-    if ROI_TOP < THICK_FROM:  # far away, above the bands: the thinnest tape
-        bands.insert(0, (int(h * ROI_TOP), bounds[0], THICK_TOP))
-    for a, b, t in bands:
-        t *= scale
-        kx, ky = max(3, _odd(t)), max(3, int(round(THICK_ACROSS * t)))
-        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (kx, ky))
-        a0, b0 = max(a - ky, 0), min(b + ky, h)
-        out[a:b] = cv.morphologyEx(mask[a0:b0], cv.MORPH_OPEN, kernel)[a - a0:b - a0]
-    return out
-
 def _tape_pieces(colorImage):
     """Tape mask (0/255), its pieces (label image, 0 = no tape) and their stats."""
     h, w = colorImage.shape[:2]
     scale = h / 480.0
     roi = int(h * ROI_TOP)
-
-    # darkness cue: darker than the floor around it, and thick enough
-    #gray = cv.GaussianBlur(cv.cvtColor(colorImage, cv.COLOR_BGR2GRAY), (5, 5), 0)
-    #k = _odd(BLACKHAT_SIZE * scale)
-    #kernel = cv.getStructuringElement(cv.MORPH_RECT, (k, k))
-    #blackhat = cv.morphologyEx(gray, cv.MORPH_BLACKHAT, kernel, borderType=cv.BORDER_REPLICATE)
-    #otsu, _ = cv.threshold(blackhat, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
-    #_, dark = cv.threshold(blackhat, max(otsu, MIN_TAPE_CONTRAST), 255, cv.THRESH_BINARY)
-    #margin = int(BORDER_MARGIN * scale)
-    #dark[:, :margin] = 0
-    #dark[:, w - margin:] = 0
-    #dark[:roi] = 0
-    
-    #mask = _drop_thin(dark, scale)
 
     # saturation cue: much more colorful than the floor (tape of any color)
     if USE_SATURATION:

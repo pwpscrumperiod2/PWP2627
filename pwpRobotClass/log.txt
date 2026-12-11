@@ -445,3 +445,46 @@
 [1796998157.0099049]  clicked the stop button.
 [1796998157999] null logged in.
 [1796998251953] null logged in.
+[1796998380833] null logged in.
+[1796998436778] null logged in.
+[1796998443.842772]  clicked the up button.
+[1796998444499] null logged in.
+[1796998447.6105442]  clicked the stop button.
+[1796998448546] null logged in.
+[1796998450.910222]  clicked the down button.
+[1796998451.320183]  clicked the stop button.
+[1796998451874] null logged in.
+[1796998453.4872031]  clicked the down button.
+[1796998453.788932]  clicked the stop button.
+[1796998454338] null logged in.
+[1796998455.289087]  clicked the down button.
+[1796998455.8971221]  clicked the stop button.
+[1796998455902] null logged in.
+[1796998458.791946]  clicked the right button.
+[1796998459.036981]  clicked the play button.
+[1796998459686] null logged in.
+[1796998459.9918652]  clicked the stop button.
+[1796998460552] null logged in.
+[1796998461.8077939]  clicked the left button.
+[1796998462331] null logged in.
+[1796998463.962362]  clicked the stop button.
+[1796998464474] null logged in.
+[1796998465.416407]  clicked the right button.
+[1796998465957] null logged in.
+[1796998466.722712]  clicked the stop button.
+[1796998467165] null logged in.
+[1796998468.642835]  clicked the right button.
+[1796998469103] null logged in.
+[1796998469.392629]  clicked the stop button.
+[1796998469786] null logged in.
+[1796998475.622724]  clicked the down button.
+[1796998476367] null logged in.
+[1796998476.525232]  clicked the stop button.
+[1796998477355] null logged in.
+[1796998503383] null logged in.
+[1796998562014] null logged in.
+[1796998657442] null logged in.
+[1796998835890] null logged in.
+[1796998840.976778]  clicked the left button.
+[1796998841.4716291]  clicked the stop button.
+[1796998842059] null logged in.
