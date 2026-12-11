@@ -33,7 +33,6 @@ lanes of the corridor in front of the robot.
 # (pixel sizes are for a 480-row image and are scaled for other sizes)
 
 # --- tape mask ---
-USE_SATURATION = True    # also count colorful pixels (any color) as tape
 SAT_MIN = 70             # colorful: saturation at least this...
 SAT_ABOVE_FLOOR = 45     # ...and at least this much above the floor's (median)
 VAL_MIN = 45
@@ -98,14 +97,13 @@ def _tape_pieces(colorImage):
     roi = int(h * ROI_TOP)
 
     # saturation cue: much more colorful than the floor (tape of any color)
-    if USE_SATURATION:
-        hsv = cv.cvtColor(colorImage, cv.COLOR_BGR2HSV)
-        floor = float(np.median(hsv[roi::4, ::4, 1]))
-        sat_min = int(max(SAT_MIN, floor + SAT_ABOVE_FLOOR))
-        colorful = cv.inRange(hsv, (0, sat_min, VAL_MIN), (179, 255, 255))
-        colorful = cv.morphologyEx(colorful, cv.MORPH_OPEN, np.ones((3, 3), np.uint8))
-        colorful[:roi] = 0
-        mask = colorful
+    hsv = cv.cvtColor(colorImage, cv.COLOR_BGR2HSV)
+    floor = float(np.median(hsv[roi::4, ::4, 1]))
+    sat_min = int(max(SAT_MIN, floor + SAT_ABOVE_FLOOR))
+    colorful = cv.inRange(hsv, (0, sat_min, VAL_MIN), (179, 255, 255))
+    colorful = cv.morphologyEx(colorful, cv.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    colorful[:roi] = 0
+    mask = colorful
 
     # remove small pieces
     n, labels, stats, _ = cv.connectedComponentsWithStats(mask, connectivity=8)
@@ -114,12 +112,6 @@ def _tape_pieces(colorImage):
     if small[1:].any():
         labels = np.where(small, 0, np.arange(n)).astype(np.int32)[labels]
     return cv.compare(labels, 0, cv.CMP_GT), labels, stats
-
-
-def tape_mask(colorImage):
-    """Mask (0/255) of tape pixels."""
-    return _tape_pieces(colorImage)[0]
-
 
 def _skeleton(mask):
     """One pixel wide middle line of every piece of tape (0/255)."""
@@ -144,6 +136,7 @@ def tape_lines(mask):
     small = cv.resize(mask, (w // st, h // st), interpolation=cv.INTER_AREA) > 127
     lines = cv.HoughLinesP(_skeleton(small.astype(np.uint8) * 255), 1, np.pi / 180, threshold=10,
                            minLineLength=25 * scale, maxLineGap=20 * scale)
+    print(len( np.zeros((0, 4), np.int32) if lines is None else lines.reshape(-1, 4) * st))
     return np.zeros((0, 4), np.int32) if lines is None else lines.reshape(-1, 4) * st
 
 
@@ -519,7 +512,7 @@ def _with_branches(stem, turn, mask, points, y0, thick):
         j = int(np.argmin(np.where(part == i, dist[ys, xs], np.inf)))
         px, py = int(xs[j]), int(ys[j])
         n = label[py, px] - 1
-        qx, qy = int(mx[n]), int(my[n])
+        qx, qy = int(mx[n]), int(my[n]) ###################Index Error ocassionaly, mx is empty
         if dist[py, px] * st > BRANCH_REACH * max(np.polyval(_state["width"], qy * st), 0.1 * w):
             continue  # does not branch off this midline
         # join: on from the midline, then bending into the branch
