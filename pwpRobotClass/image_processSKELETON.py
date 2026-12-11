@@ -40,7 +40,7 @@ VAL_MIN = 45
 BLACKHAT_SIZE = 31       # darkness cue: kernel must be wider than the tape
 MIN_TAPE_CONTRAST = 25   # darkness cue: minimum darkness vs. surroundings
 BORDER_MARGIN = 24       # darkness cue: ignore the image sides (vignetting)
-ROI_TOP = 0.05           # ignore everything above this fraction of the image
+ROI_TOP = 0.2           # ignore everything above this fraction of the image
 THICK_TOP = 3            # dark lines thinner than this (px) are grout, at the top
 THICK_BOTTOM = 9         # ... and at the bottom of the image
 THICK_BANDS = 4          # number of row bands for the thickness filter
@@ -112,7 +112,6 @@ def _drop_thin(mask, scale):
         out[a:b] = cv.morphologyEx(mask[a0:b0], cv.MORPH_OPEN, kernel)[a - a0:b - a0]
     return out
 
-
 def _tape_pieces(colorImage):
     """Tape mask (0/255), its pieces (label image, 0 = no tape) and their stats."""
     h, w = colorImage.shape[:2]
@@ -120,17 +119,18 @@ def _tape_pieces(colorImage):
     roi = int(h * ROI_TOP)
 
     # darkness cue: darker than the floor around it, and thick enough
-    gray = cv.GaussianBlur(cv.cvtColor(colorImage, cv.COLOR_BGR2GRAY), (5, 5), 0)
-    k = _odd(BLACKHAT_SIZE * scale)
-    kernel = cv.getStructuringElement(cv.MORPH_RECT, (k, k))
-    blackhat = cv.morphologyEx(gray, cv.MORPH_BLACKHAT, kernel, borderType=cv.BORDER_REPLICATE)
-    otsu, _ = cv.threshold(blackhat, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
-    _, dark = cv.threshold(blackhat, max(otsu, MIN_TAPE_CONTRAST), 255, cv.THRESH_BINARY)
-    margin = int(BORDER_MARGIN * scale)
-    dark[:, :margin] = 0
-    dark[:, w - margin:] = 0
-    dark[:roi] = 0
-    mask = _drop_thin(dark, scale)
+    #gray = cv.GaussianBlur(cv.cvtColor(colorImage, cv.COLOR_BGR2GRAY), (5, 5), 0)
+    #k = _odd(BLACKHAT_SIZE * scale)
+    #kernel = cv.getStructuringElement(cv.MORPH_RECT, (k, k))
+    #blackhat = cv.morphologyEx(gray, cv.MORPH_BLACKHAT, kernel, borderType=cv.BORDER_REPLICATE)
+    #otsu, _ = cv.threshold(blackhat, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
+    #_, dark = cv.threshold(blackhat, max(otsu, MIN_TAPE_CONTRAST), 255, cv.THRESH_BINARY)
+    #margin = int(BORDER_MARGIN * scale)
+    #dark[:, :margin] = 0
+    #dark[:, w - margin:] = 0
+    #dark[:roi] = 0
+    
+    #mask = _drop_thin(dark, scale)
 
     # saturation cue: much more colorful than the floor (tape of any color)
     if USE_SATURATION:
@@ -140,7 +140,7 @@ def _tape_pieces(colorImage):
         colorful = cv.inRange(hsv, (0, sat_min, VAL_MIN), (179, 255, 255))
         colorful = cv.morphologyEx(colorful, cv.MORPH_OPEN, np.ones((3, 3), np.uint8))
         colorful[:roi] = 0
-        mask = cv.bitwise_or(mask, colorful)
+        mask = colorful
 
     # remove small pieces
     n, labels, stats, _ = cv.connectedComponentsWithStats(mask, connectivity=8)
@@ -644,6 +644,5 @@ def process_image(inputImage):
     center = _midline(mask, labels, stats)
     if center is not None:
         automate.previous_frames.append(np.nonzero(center))
-        print(len(automate.previous_frames))
         colorImage[np.nonzero(center)] = CENTER_COLOR
     return colorImage
